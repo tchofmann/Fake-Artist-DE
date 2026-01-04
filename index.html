@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Fake Artist</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- GLOBAL DARK THEME STYLES -->
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #111827;
+      color: #f9fafb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+      padding: 0;
+    }
+
+    button {
+      padding: 0.75rem 1.4rem;
+      border-radius: 999px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0.25rem;
+    }
+
+    input {
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      background: #1f2937;
+      color: #f9fafb;
+      width: 70%;
+      font-size: 1rem;
+    }
+
+    /* NAME ENTRY SCREEN */
+    #setup {
+      width: 100%;
+      max-width: 500px;
+      padding: 2rem;
+      text-align: center;
+      margin-top: 3rem;
+    }
+
+    #playerList {
+      margin-top: 1rem;
+      text-align: left;
+      padding-left: 1rem;
+    }
+
+    .player {
+      padding: 0.4rem 0;
+      border-bottom: 1px solid #374151;
+    }
+
+    #startGameBtn {
+      background: #2563eb;
+      color: white;
+      margin-top: 1rem;
+    }
+
+    #startGameBtn:disabled {
+      background: #4b5563;
+      cursor: default;
+    }
+
+    /* ORIGINAL GAME UI */
+    .card {
+      background: #1f2937;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      margin-top: 2rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .player-name {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .info {
+      font-size: 0.95rem;
+      color: #9ca3af;
+      margin-bottom: 1.2rem;
+    }
+
+    .reveal-text {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 1rem 0;
+      word-wrap: break-word;
+    }
+
+    .fake {
+      color: #f97316;
+    }
+
+    .word {
+      color: #22c55e;
+    }
+
+    #revealBtn {
+      background: #2563eb;
+      color: white;
+    }
+
+    #nextBtn {
+      background: #6b7280;
+      color: white;
+    }
+
+    #restartBtn {
+      background: #10b981;
+      color: white;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAME ENTRY SCREEN -->
+  <div id="setup">
+    <h2>Spielernamen eingeben</h2>
+
+    <input id="nameInput" placeholder="Spielername" />
+    <button onclick="addPlayer()" style="background:#2563eb;color:white;">Hinzufügen</button>
+
+    <h3 style="margin-top:1.5rem;">Spieler:</h3>
+    <div id="playerList"></div>
+
+    <button id="startGameBtn" onclick="beginGame()" disabled>Spiel starten</button>
+  </div>
+
+  <!-- ORIGINAL GAME UI -->
+  <div id="gameContainer" class="hidden">
+    <div class="card">
+      <h1>Fake Artist</h1>
+
+      <div id="setupArea">
+        <p class="info">
+          Ein zufälliges Zeichenwort wird automatisch ausgewählt.
+          Einer von euch ist der falsche Künstler und sieht das Wort nicht.
+        </p>
+        <button id="startBtn">Spiel starten</button>
+        <p class="small" style="color:#9ca3af;margin-top:0.75rem;">
+          Nach dem Tippen weitergeben. Jeder Spieler darf nur seinen eigenen Bildschirm sehen.
+        </p>
+      </div>
+
+      <div id="gameArea" class="hidden">
+        <div id="playerInfo">
+          <div class="player-name" id="playerName"></div>
+          <p class="info">
+            Gib das Handy an diesen Spieler weiter. Wenn er bereit ist, tippe auf „Anzeigen“.
+          </p>
+        </div>
+
+        <div id="revealArea" class="hidden">
+          <div id="revealText" class="reveal-text"></div>
+          <p class="small" style="color:#9ca3af;margin-top:0.75rem;">
+            Merke dir das Wort und tippe dann auf „Verstecken & weitergeben“.
+          </p>
+        </div>
+
+        <button id="revealBtn">Anzeigen</button>
+        <button id="nextBtn" class="hidden">Verstecken &amp; weitergeben</button>
+      </div>
+
+      <div id="endArea" class="hidden">
+        <p class="info">
+          Alle Spieler haben ihre Rollen gesehen. Jetzt wird gezeichnet!
+        </p>
+        <button id="restartBtn">Nochmal spielen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    /* NAME ENTRY LOGIC */
+
+    const players = [];
+
+    function addPlayer() {
+      const input = document.getElementById("nameInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      players.push(name);
+      input.value = "";
+      renderPlayers();
+    }
+
+    function renderPlayers() {
+      const list = document.getElementById("playerList");
+      list.innerHTML = "";
+
+      players.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "player";
+        div.textContent = p;
+        list.appendChild(div);
+      });
+
+      document.getElementById("startGameBtn").disabled = players.length < 2;
+    }
+
+    function beginGame() {
+      document.getElementById("setup").classList.add("hidden");
+      document.getElementById("gameContainer").classList.remove("hidden");
+    }
+
+
+    /* ORIGINAL GAME LOGIC */
+
+    const wordList = [
+      "Eiffelturm", "Pizzastück", "Eiswaffel", "Heißluftballon", "Schloss", "Roboter", "Regenbogen",
+      "Rucksack", "Schneemann", "Baum", "Berg", "Sonnenblume", "Regenschirm", "Zahnbürste", "Brille",
+      "Löffel", "Lampe", "Sofa", "Uhr", "Kissen", "Besen", "Fisch", "Katze", "Schmetterling", "Schildkröte",
+      "Vogel", "Fahrrad", "Flugzeug", "Boot", "Zug", "Rakete", "Schatztruhe", "Zauberstab", "Stern",
+      "Mond", "Sonne", "Haus", "Brücke", "Auto", "Bus", "Kamera", "Gitarre", "Trommel", "Buch", "Bleistift",
+      "Schlüssel", "Tür", "Fenster", "Wolke", "Vulkan", "Insel", "Palme", "Zelt", "Leuchtturm",
+      "Pinguin", "Elefant", "Löwe", "Schnecke", "Delfin", "Drache", "Krone", "Schatzkarte",
+      "Raumschiff", "Ufo", "Alien", "Piratenschiff", "Ritter", "Prinzessin", "Turm",
+      "Schachfigur", "Fußball", "Basketballkorb", "Skateboard", "Rollschuhe", "Schneeflocke",
+      "Eisberg", "Lagerfeuer", "Marshmallow", "Geschenkbox", "Ballon", "Riesenrad",
+      "Achterbahn", "Briefkasten", "Hubschrauber", "U-Boot", "Anker", "Notenschlüssel", "Mikrofon",
+      "Laptop", "Smartphone", "Kopfhörer", "Globus", "Puzzleteil", "Sanduhr", "Lupe",
+      "Schleife", "Blatt"
+    ];
+
+    const setupArea = document.getElementById("setupArea");
+    const gameArea = document.getElementById("gameArea");
+    const endArea = document.getElementById("endArea");
+
+    const startBtn = document.getElementById("startBtn");
+    const playerNameEl = document.getElementById("playerName");
+    const revealArea = document.getElementById("revealArea");
+    const revealTextEl = document.getElementById("revealText");
+    const revealBtn = document.getElementById("revealBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let drawingWord = "";
+    let fakeIndex = -1;
+    let currentPlayerIndex = 0;
+
+    function resetGameState() {
+      drawingWord = "";
+      fakeIndex = -1;
+      currentPlayerIndex = 0;
+
+      setupArea.classList.remove("hidden");
+      gameArea.classList.add("hidden");
+      endArea.classList.add("hidden");
+      revealArea.classList.add("hidden");
+      revealBtn.classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+      revealTextEl.textContent = "";
+      revealTextEl.classList.remove("fake", "word");
+    }
+
+    function getRandomWord() {
+      const index = Math.floor(Math.random() * wordList.length);
+      return wordList[index];
+    }
+
+    function startRoleReveal() {
+      drawingWord = getRandomWord();
+      fakeIndex = Math.floor(Math.random() * players.length);
+      currentPlayerIndex = 0;
+
+      setupArea.classList.add("hidden");
+      gameArea.classList.remove("hidden");
+      endArea.classList.add("hidden");
+
+      revealArea.classList.add("hidden");
+      revealBtn.classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+
+      updatePlayerDisplay();
+    }
+
+    function updatePlayerDisplay() {
+      playerNameEl.textContent = players[currentPlayerIndex];
+      revealArea.classList.add("hidden");
+      revealBtn.classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+      revealTextEl.textContent = "";
+      revealTextEl.classList.remove("fake", "word");
+    }
+
+    function revealForCurrentPlayer() {
+      const isFake = currentPlayerIndex === fakeIndex;
+
+      if (isFake) {
+        revealTextEl.textContent = "FALSCHER KÜNSTLER";
+        revealTextEl.classList.add("fake");
+        revealTextEl.classList.remove("word");
+      } else {
+        revealTextEl.textContent = drawingWord;
+        revealTextEl.classList.add("word");
+        revealTextEl.classList.remove("fake");
+      }
+
+      revealArea.classList.remove("hidden");
+      revealBtn.classList.add("hidden");
+      nextBtn.classList.remove("hidden");
+    }
+
+    function nextPlayer() {
+      currentPlayerIndex++;
+
+      if (currentPlayerIndex >= players.length) {
+        gameArea.classList.add("hidden");
+        endArea.classList.remove("hidden");
+        return;
+      }
+
+      updatePlayerDisplay();
+    }
+
+    startBtn.addEventListener("click", startRoleReveal);
+    revealBtn.addEventListener("click", revealForCurrentPlayer);
+    nextBtn.addEventListener("click", nextPlayer);
+    restartBtn.addEventListener("click", resetGameState);
+
+    resetGameState();
+  </script>
+
+</body>
+</html>
